@@ -8,6 +8,10 @@ export default function Products() {
   const [stockMin, setStockMin] = useState(0);
   const [error, setError] = useState("");
 
+  // ✅ edición
+  const [editingId, setEditingId] = useState(null);
+  const [edit, setEdit] = useState({ name: "", unit: "", stock_min: 0 });
+
   const load = async () => {
     const res = await api.get("/products");
     setRows(res.data || []);
@@ -43,11 +47,63 @@ export default function Products() {
     }
   };
 
+  // ✅ editar
+  const startEdit = (p) => {
+    setEditingId(p.id);
+    setEdit({
+      name: p.name || "",
+      unit: p.unit || "unidad",
+      stock_min: Number(p.stock_min || 0),
+    });
+    setError("");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEdit({ name: "", unit: "", stock_min: 0 });
+  };
+
+  const saveEdit = async (id) => {
+    setError("");
+
+    const n = String(edit.name || "").trim();
+    const u = String(edit.unit || "").trim();
+
+    if (!n) return setError("El nombre no puede estar vacío.");
+    if (!u) return setError("La unidad no puede estar vacía.");
+
+    try {
+      await api.put(`/products/${id}`, {
+        name: n,
+        unit: u,
+        stock_min: Number(edit.stock_min) || 0,
+      });
+      cancelEdit();
+      await load();
+    } catch (e2) {
+      setError(e2?.response?.data?.error || "Error guardando cambios");
+    }
+  };
+
+  // ✅ eliminar / desactivar (según tu backend)
+  const remove = async (id) => {
+    setError("");
+    if (!confirm("¿Eliminar / desactivar este producto?")) return;
+
+    try {
+      await api.delete(`/products/${id}`);
+      await load();
+    } catch (e2) {
+      setError(e2?.response?.data?.error || "Error eliminando producto");
+    }
+  };
+
   return (
     <div>
       <h2 style={{ marginTop: 0 }}>Productos</h2>
       <p className="p">
-        Acá cargás el <b>catálogo</b>. El stock real se actualiza con <b>Movimientos (IN/OUT)</b>.
+        Acá cargás el <b>catálogo</b>. El stock real se actualiza con{" "}
+        <b>Movimientos (IN/OUT)</b>.
       </p>
 
       <form onSubmit={create} style={{ marginTop: 14 }}>
@@ -64,7 +120,7 @@ export default function Products() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej: Botas, Resma A4, Cartucho HP 123"
+              placeholder="Ej: Pala, Enchufe, coso del cosito"
               style={input}
             />
             <div className="p" style={hint}>No pongas cantidad acá.</div>
@@ -116,21 +172,101 @@ export default function Products() {
               <th style={th}>Nombre</th>
               <th style={th}>Unidad</th>
               <th style={th}>Stock mínimo</th>
+              <th style={{ ...th, textAlign: "right" }}>Acciones</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td style={td}>{r.id}</td>
-                <td style={td}>{r.name}</td>
-                <td style={td}>{r.unit}</td>
-                <td style={td}>{r.stock_min}</td>
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const isEditing = editingId === r.id;
+
+              return (
+                <tr key={r.id}>
+                  <td style={td}>{r.id}</td>
+
+                  <td style={td}>
+                    {isEditing ? (
+                      <input
+                        value={edit.name}
+                        onChange={(e) => setEdit((x) => ({ ...x, name: e.target.value }))}
+                        style={inputInline}
+                      />
+                    ) : (
+                      r.name
+                    )}
+                  </td>
+
+                  <td style={td}>
+                    {isEditing ? (
+                      <input
+                        value={edit.unit}
+                        onChange={(e) => setEdit((x) => ({ ...x, unit: e.target.value }))}
+                        style={inputInline}
+                      />
+                    ) : (
+                      r.unit
+                    )}
+                  </td>
+
+                  <td style={td}>
+                    {isEditing ? (
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={edit.stock_min}
+                        onChange={(e) => setEdit((x) => ({ ...x, stock_min: e.target.value }))}
+                        style={{ ...inputInline, width: 130 }}
+                      />
+                    ) : (
+                      Number(r.stock_min || 0).toFixed(2)
+                    )}
+                  </td>
+
+                  <td style={{ ...td, textAlign: "right" }}>
+                    {isEditing ? (
+                      <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ width: 120, height: 38 }}
+                          onClick={() => saveEdit(r.id)}
+                        >
+                          Guardar
+                        </button>
+                        <button
+                          type="button"
+                          style={ghostBtn}
+                          onClick={cancelEdit}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                        <button
+                          type="button"
+                          style={ghostBtn}
+                          onClick={() => startEdit(r)}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          style={dangerBtn}
+                          onClick={() => remove(r.id)}
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
 
             {!rows.length && (
               <tr>
-                <td style={td} colSpan={4}>
+                <td style={td} colSpan={5}>
                   Todavía no hay productos. Creá el primero arriba 👆
                 </td>
               </tr>
@@ -155,6 +291,15 @@ const input = {
   outline: "none",
 };
 
+const inputInline = {
+  padding: "8px 10px",
+  borderRadius: 10,
+  border: "1px solid rgba(255,255,255,.10)",
+  background: "rgba(255,255,255,.06)",
+  color: "rgba(229,231,235,1)",
+  outline: "none",
+};
+
 const th = {
   textAlign: "left",
   fontSize: 12,
@@ -169,4 +314,24 @@ const td = {
   borderBottom: "1px solid rgba(255,255,255,.06)",
   fontSize: 13,
   whiteSpace: "nowrap",
+};
+
+const ghostBtn = {
+  padding: "9px 12px",
+  borderRadius: 12,
+  border: "1px solid rgba(255,255,255,.10)",
+  background: "rgba(255,255,255,.06)",
+  color: "rgba(255,255,255,.92)",
+  cursor: "pointer",
+  height: 38,
+};
+
+const dangerBtn = {
+  padding: "9px 12px",
+  borderRadius: 12,
+  border: "1px solid rgba(255,43,43,.30)",
+  background: "rgba(255,43,43,.16)",
+  color: "rgba(255,255,255,.95)",
+  cursor: "pointer",
+  height: 38,
 };
