@@ -9,6 +9,7 @@ import Stock from "./page/Stock";
 import Moves from "./page/Moves";
 import Nav from "./components/Nav";
 
+
 function PrivateLayout({ children }) {
   return (
     <div className="appShell">

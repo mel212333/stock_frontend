@@ -83,8 +83,7 @@ export default function Dashboard() {
                     <th style={th}>Tipo</th>
                     <th style={th}>Producto</th>
                     <th style={thRight}>Cant</th>
-                    <th style={th}>Sector</th>
-                    <th style={th}>Solicitante</th>
+              
                   </tr>
                 </thead>
                 <tbody>
@@ -100,15 +99,14 @@ export default function Dashboard() {
                       </td>
                       <td style={td}>{m.product}</td>
                       <td style={tdRight}>{m.qty}</td>
-                      <td style={td}>{m.sector}</td>
-                      <td style={td}>{m.requester}</td>
+                     
                     </tr>
                   ))}
 
                   {!moves.length && (
                     <tr>
                       <td style={{ ...td, padding: 14 }} colSpan={6}>
-                        Sin datos todavía. Probá registrar un IN/OUT en “Movimientos”.
+                        Sin datos todavía. Probá registrar Entradas y Salidas en “Movimientos”.
                       </td>
                     </tr>
                   )}
